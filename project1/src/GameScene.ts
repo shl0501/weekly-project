@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
+import { io } from 'socket.io-client';
 
 const SPEED = 200;
+const SOCKET_SERVER_URL = 'http://localhost:3000';
 /** 화면에 보이는 캐릭터 크기(픽셀). 이 값을 바꾸면 캐릭터가 커지거나 작아집니다. */
 const CHARACTER_DISPLAY_SIZE = 160;
 const CHARACTER_KEYS = ['character1', 'character2', 'character3'] as const;
@@ -23,6 +25,7 @@ export class GameScene extends Phaser.Scene {
     private playerKey!: (typeof CHARACTER_KEYS)[number];
     private lastDir: WalkDir = 'down';
     private backgroundKey = 'background1';
+    private socket!: ReturnType<typeof io>;
 
     constructor() {
         super({ key: 'GameScene' });
@@ -90,6 +93,15 @@ export class GameScene extends Phaser.Scene {
 
         // 안내 텍스트
         this.add.text(10, 10, '방향키 또는 WASD로 이동', { fontSize: '14px', color: '#fff' });
+
+        // 웹소켓: 서버에 연결 후 방 1 입장 (화면/경로는 그대로)
+        this.socket = io(SOCKET_SERVER_URL);
+        this.socket.on('connect', () => {
+            this.socket.emit('joinRoom', { roomId: '1', userId: this.socket.id });
+        });
+        this.socket.on('connect_error', () => {
+            this.add.text(400, 560, '서버 미연결 (npm run server)', { fontSize: '12px', color: '#888' }).setOrigin(0.5);
+        });
     }
 
     update(_time: number, _delta: number): void {
